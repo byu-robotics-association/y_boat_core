@@ -99,10 +99,30 @@ class ReadinessTask1(Node):
             return center[0]
         return None
 
+    def get_command(self, center_x, goal_x)->Twist2DStamped:
+        """Generates a linear/angular velocity command for boat based on \
+        distance from center line"""
+        x_px_error = center_x - goal_x
+        # TODO: Build method for determining lin_v and ang_v.
+        lin_v = 
+        # TODO: this is the camera angle of view. Need to reference service/config/msg.
+        camera_deg_per_px = 74.7 / self.camera_info.width  
+        ang_v = 
+        pass
+
+    def run(self):
+        prev_cv_image = None
+        center_x = None
+        while True:
+            if self.camera_info and prev_cv_image != self.cv_image:
+                prev_cv_image = self.cv_image.copy()
+                center_x, _ = self.get_lane_center(prev_cv_image)
+            self.get_command(center_x, self.camera_info.width // 2)
+
 
 def main(args: list[str] | None = None) -> None:
     rclpy.init(args=args)
-    node = ReadinessTask1()
+    node = ReadinessTask1().run()
     try:
         rclpy.spin(node)
     except KeyboardInterrupt:
