@@ -1,0 +1,17 @@
+/**:
+  ros__parameters:
+    plugin_denylist:
+      - '*'
+
+    plugin_allowlist:
+      - sys_status         # connection, mode, arming state, and battery
+      - sys_time           # time sync between the flight controller and ROS
+      - command            # arming and command services
+      - param              # read and set flight controller parameters
+      - imu                # IMU data
+      - global_position    # GPS position from the flight controller
+      - local_position     # flight controller's local position estimate
+      - home_position      # home location
+      - setpoint_velocity  # velocity commands from the bridge
+      - rc_io              # RC input and RC override (alternative control path)
+      - gps_status         # GPS fix type and satellite count (from mavros_extras)

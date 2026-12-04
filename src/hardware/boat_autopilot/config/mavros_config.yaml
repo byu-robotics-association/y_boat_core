@@ -1,0 +1,58 @@
+# MAVROS configuration for the boat (ArduPilot). Only plugins in mavros_pluginlists.yaml load.
+/**:
+  ros__parameters:
+    startup_px4_usb_quirk: false
+
+# sys_status
+/**/sys:
+  ros__parameters:
+    min_voltage: [14.0]         # low-voltage warning threshold; set for your battery
+    disable_diag: false
+    heartbeat_rate: 1.0
+    heartbeat_mav_type: "ONBOARD_CONTROLLER"
+    conn_timeout: 10.0
+
+# sys_time
+/**/time:
+  ros__parameters:
+    time_ref_source: "fcu"
+    timesync_mode: MAVLINK
+    timesync_avg_alpha: 0.6
+    timesync_rate: 10.0
+    system_time_rate: 1.0
+
+# command
+/**/cmd:
+  ros__parameters:
+    use_comp_id_system_control: false
+
+# global_position (flight controller GPS; monitoring only if the RTK receiver feeds localization)
+/**/global_position:
+  ros__parameters:
+    frame_id: "autopilot_local"
+    child_frame_id: "base_link"
+    rot_covariance: 99999.0
+    gps_uere: 1.0
+    use_relative_alt: true
+    tf.send: false              # robot_localization owns map/odom/base_link
+
+# imu
+/**/imu:
+  ros__parameters:
+    frame_id: "autopilot_link"  # flight controller's mount frame from boat_description
+    linear_acceleration_stdev: 0.0003   # TODO: measure for this IMU
+    angular_velocity_stdev: 0.0003490659
+    orientation_stdev: 0.05             # TODO: measure for this IMU
+    magnetic_stdev: 0.0
+
+# local_position (flight controller's own estimate; not the robot_localization map)
+/**/local_position:
+  ros__parameters:
+    frame_id: "autopilot_local"
+    tf.send: false
+    tf.send_fcu: false
+
+# setpoint_velocity (Nav2's cmd_vel is relative to the boat)
+/**/setpoint_velocity:
+  ros__parameters:
+    mav_frame: BODY_NED
