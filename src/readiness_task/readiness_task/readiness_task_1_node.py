@@ -1,4 +1,6 @@
+import cv2
 from cv_bridge import CvBridge
+import numpy as np
 import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -34,6 +36,68 @@ class ReadinessTask1(Node):
     def on_frame_recieved(self, msg: Image) -> None:
         cv_image = bridge.imgmsg_to_cv2(msg, desired_encoding='bgr8')
         pass
+
+    def get_center_horiz_pixel(self, show_image: bool = False) -> np.int16 | None:
+        # intake frame
+        frame = cv2.imread('test.jpg')
+        # Detect Buoys
+        frame_hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+        # Red buoy, green buoy
+        lower_red = np.array([0, 100, 80])
+        upper_red = np.array([10, 255, 255])
+
+        # Red wraps around the hue spectrum
+        lower_red2 = np.array([170, 100, 80])
+        upper_red2 = np.array([179, 255, 255])
+
+        lower_green = np.array([35, 80, 60])
+        upper_green = np.array([85, 255, 255])
+
+        def filter(frame, kern_e=3, kern_d=5, iter_e=1, iter_d=2):
+            kernel_3x3 = np.ones((kern_e, kern_e), np.uint8)
+            kernel_5x5 = np.ones((kern_d, kern_d), np.uint8)
+            eroded = cv2.erode(frame, kernel_3x3, iterations=iter_e)
+            dilated = cv2.dilate(eroded, kernel_5x5, iterations=iter_d)
+            return dilated
+
+        red_mask_p1 = cv2.inRange(frame_hsv, lower_red, upper_red)
+        red_mask_p2 = cv2.inRange(frame_hsv, lower_red2, upper_red2)
+        red_mask = filter(cv2.bitwise_or(red_mask_p1, red_mask_p2))
+
+        red_moments = cv2.moments(red_mask)
+        red_center = np.array(
+            [
+                red_moments['m10'] / red_moments['m00'],
+                red_moments['m01'] / red_moments['m00'],
+            ]
+        )
+
+        green_mask = filter(cv2.inRange(frame_hsv, lower_green, upper_green))
+
+        green_moments = cv2.moments(green_mask)
+        green_center = np.array(
+            [
+                green_moments['m10'] / green_moments['m00'],
+                green_moments['m01'] / green_moments['m00'],
+            ]
+        )
+
+        center = np.int16((green_center + red_center) // 2)
+        if show_image and center:
+            green = (0, 255, 0)
+            new_frame = cv2.line(
+                frame,
+                pt1=(center[0], frame_hsv.shape[1]),
+                pt2=(center[0], 0),
+                color=green,
+                thickness=2,
+            )
+
+            cv2.imshow(new_frame)
+            cv2.waitKey(0)
+        if center:
+            return center[0]
+        return None
 
 
 def main(args: list[str] | None = None) -> None:
