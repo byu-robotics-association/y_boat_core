@@ -27,7 +27,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'object_association_node = boat_perception_fusion.object_association_node:main'
+            'object_association_node = boat_perception_fusion.object_association_node:main',
+            'object_tracking_node = boat_perception_fusion.object_tracking_node:main',
         ],
     },
 )
