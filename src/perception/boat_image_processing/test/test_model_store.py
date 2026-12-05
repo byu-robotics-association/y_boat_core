@@ -7,7 +7,9 @@ from boat_image_processing.model_store import (
 
 
 def test_get_model_path() -> None:
-    assert get_model_path('bouy.pt') == Path('/workspace/models/bouy.pt')
+    assert get_model_path('dummy-v0.0.0', 'pt') == Path(
+        '/workspace/models/dummy-v0.0.0/dummy.pt'
+    )
 
 
 def test_get_model_cache_path() -> None:

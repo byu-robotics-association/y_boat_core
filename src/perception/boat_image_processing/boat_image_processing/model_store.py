@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from typing import Any
 
 import requests
 
@@ -129,8 +130,16 @@ def get_model_cache_path() -> Path:
     return Path(os.environ.get('MODELS_CACHE', MODELS_CONTAINER_PATH))
 
 
-def get_model_path(model: str, version: str, fileformat: str) -> Path:
-    return get_model_cache_path() / f'{model}-{version}' / f'{model}.{fileformat}'
+def get_model_manifest(model_tag: str) -> Any:
+    with open(
+        get_model_cache_path() / model_tag / 'manifest.json', 'r', encoding='utf-8'
+    ) as file:
+        return json.load(file)
+
+
+def get_model_path(model_tag: str, file_format: str) -> Path:
+    model_name = get_model_manifest(model_tag)['name']
+    return get_model_cache_path() / model_tag / f'{model_name}.{file_format}'
 
 
 def main(argv: list[str] | None = None) -> None:

@@ -1,0 +1,4 @@
+object_detector:
+  ros__parameters:
+    model_tag: dummy-v0.0.1
+    model_format: onnx
