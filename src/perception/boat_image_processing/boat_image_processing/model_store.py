@@ -35,6 +35,17 @@ def fetch(url: str, stream: bool = False) -> requests.Response:
     return response
 
 
+def file_matches(path: Path, expected_sha256: str) -> bool:
+    """Check if file matches the expected sha256."""
+    if not path.is_file():
+        return False
+    digest = hashlib.sha256()
+    with path.open('rb') as f:
+        for chunk in iter(lambda: f.read(CHUNK_SIZE_BYTES), b''):
+            digest.update(chunk)
+    return digest.hexdigest() == expected_sha256.lower()
+
+
 def download_file(url: str, destination: Path, expected_sha256: str) -> None:
     """
     Download a file.
@@ -96,33 +107,39 @@ def download(model_tag: str, filename: str | None = None) -> None:
     download_dir = get_model_cache_path() / model_tag
     download_dir.mkdir(parents=True, exist_ok=True)
 
+    new_download = False
     for file in files:
-        print(f'Downloading {file["filename"]}')
-        download_file(
-            release_url + file['filename'],
-            download_dir / file['filename'],
-            file['sha256'],
-        )
+        if file_matches(download_dir / file['filename'], file['sha256']):
+            print(f'Already downloaded {file["filename"]}')
+        else:
+            new_download = True
+            print(f'Downloading {file["filename"]}')
+            download_file(
+                release_url + file['filename'],
+                download_dir / file['filename'],
+                file['sha256'],
+            )
 
     write_atomic(download_dir / 'manifest.json', manifest_bytes)
-    print(f'Downloaded GitHub release {model_tag}')
+    if new_download:
+        print(f'Downloaded GitHub release {model_tag}')
 
 
 def get_model_cache_path() -> Path:
     return Path(os.environ.get('MODELS_CACHE', MODELS_CONTAINER_PATH))
 
 
-def get_model_path(model: str) -> Path:
-    return get_model_cache_path() / f'{model}'
+def get_model_path(model: str, version: str, fileformat: str) -> Path:
+    return get_model_cache_path() / f'{model}-{version}' / f'{model}.{fileformat}'
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('model_tag')
     parser.add_argument(
         '--file', help='Download only a specific file format (eg. bouy.onnx)'
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     try:
         download(args.model_tag, args.file)

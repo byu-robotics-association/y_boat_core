@@ -10,7 +10,7 @@ from boat_image_processing.model_store import get_model_path
 
 class ObjectDetector(Node):
     def load_YOLO_model(self) -> YOLO:
-        return YOLO(get_model_path('bouy.pt'))
+        return YOLO(get_model_path('dummy', 'v0.0.0', 'onnx'))
 
     def __init__(self) -> None:
         super().__init__('object_detector')
