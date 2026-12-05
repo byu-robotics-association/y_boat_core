@@ -9,3 +9,6 @@ __pycache__/
 *$py.class
 
 .vscode/browse.vc.db*
+
+# YOLO Model
+models/

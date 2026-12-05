@@ -2,10 +2,16 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
+from ultralytics import YOLO
 from vision_msgs.msg import Detection2DArray
+
+from boat_image_processing.model_store import get_model_path
 
 
 class ObjectDetector(Node):
+    def load_YOLO_model(self) -> YOLO:
+        return YOLO(get_model_path('bouy.pt'))
+
     def __init__(self) -> None:
         super().__init__('object_detector')
         self.get_logger().info('Object Detector started')
@@ -24,6 +30,16 @@ class ObjectDetector(Node):
             # Default is `RELIABLE`, which is probably what object_association will want
             10,  # `RELIABLE`, `KEEP_LAST`, `depth=10`
         )
+
+        self.declare_parameter('model_tag')
+        self.declare_parameter('model_format')
+        self.declare_parameter('cache_dir')
+
+        self.model_tag = self.get_parameter('model_tag').value
+        self.model_format = self.get_parameter('model_format').value
+        self.cache_dir = self.get_parameter('cache_dir').value
+
+        self.model = self.load_YOLO_model()
 
     def on_image(self, image: Image) -> None:
         # Send an empty message with the same header received.
