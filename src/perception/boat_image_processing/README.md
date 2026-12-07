@@ -55,6 +55,19 @@ launch/
 
 The existing `setup.py` configuration installs every `*.launch.py` file in this directory, so new launch files do not need additional registration.
 
+### Download a YOLO model.
+
+Before you can run the `ObjectDetector` Node you'll need to have a YOLO model downloaded from the  [vision_models](https://github.com/byu-robotics-association/vision_models/releases) repo.
+
+You can do this by running this command in your container:
+
+```bash
+ros2 run boat_image_processing fetch_model <model>
+# eg. ros2 run boat_image_processing fetch_model dummy-v1.0.0
+```
+
+Models will be downloaded to the `/models` directory locally.  In your container you can find them at `/workspace/models`
+
 ### Build and Run
 
 Rebuild and source the workspace after adding a node, changing `setup.py`, changing `package.xml`, or adding a launch file:

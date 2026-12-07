@@ -9,10 +9,12 @@
     restart: unless-stopped
     volumes:
       - ${WORKSPACE_SRC:-./src}:${WORKSPACE_DIR:-/workspace}/src
+      - ${MODELS_DIR:-./models}:${WORKSPACE_DIR:-/workspace}/models
       - /dev:/dev
     environment:
       - ROS_DISTRO=${ROS_DISTRO:-jazzy}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-10}
+      - MODELS_CACHE=/workspace/models
 
   mavros:
     image: yrobotics/y_boat_core:${DOCKER_IMAGE}
@@ -22,6 +24,7 @@
     environment:
       - ROS_DISTRO=${ROS_DISTRO:-jazzy}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-10}
+      - MODELS_CACHE=/workspace/models
     command: >
       ros2 launch mavros apm.launch
       fcu_url:=${MAVROS_FCU_URL:-udp://:14551@192.168.2.2:14551}
@@ -30,6 +33,7 @@
       log_output:=screen
     volumes:
       - ${WORKSPACE_SRC:-./src}:${WORKSPACE_DIR:-/workspace}/src
+      - ${MODELS_DIR:-./models}:${WORKSPACE_DIR:-/workspace}/models
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'source /opt/ros/$${ROS_DISTRO}/setup.bash && ros2 topic list | grep -q /mavros/state'"]
       interval: 10s
