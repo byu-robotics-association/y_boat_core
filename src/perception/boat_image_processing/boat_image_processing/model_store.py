@@ -175,7 +175,8 @@ def download(model_tag: str, filename: str | None = None) -> None:
 
 
 def get_model_cache_path() -> Path:
-    return Path(os.environ.get('MODELS_CACHE', MODELS_CONTAINER_PATH))
+    path = os.environ.get('MODELS_CACHE', MODELS_CONTAINER_PATH)
+    return Path(path if len(str(path)) > 0 else MODELS_CONTAINER_PATH)
 
 
 def main(argv: list[str] | None = None) -> None:
