@@ -1,6 +1,13 @@
 from pathlib import Path
 import sys
+from typing import Any
 
+from boat_image_processing.model_store import (
+    find_model_file,
+    get_model_cache_path,
+    load_manifest,
+    ModelNotCachedError,
+)
 from cv_bridge import CvBridge
 from rcl_interfaces.msg import FloatingPointRange, ParameterDescriptor
 import rclpy
@@ -12,13 +19,6 @@ from std_msgs.msg import Header
 from ultralytics import YOLO
 from ultralytics.engine.results import Results
 from vision_msgs.msg import Detection2D, Detection2DArray, ObjectHypothesisWithPose
-
-from boat_image_processing.model_store import (
-    find_model_file,
-    get_model_cache_path,
-    load_manifest,
-    ModelNotCachedError,
-)
 
 SUPPORTED_FORMATS = ['pt']
 
@@ -68,8 +68,9 @@ class ObjectDetector(Node):
                 f'do not match manifest {self.class_names}'
             )
 
-    def __init__(self) -> None:
-        super().__init__('object_detector')
+    def __init__(self, **kwargs: Any) -> None:
+        # Things like parameter_overrides can get passed to super() - needed for tests
+        super().__init__('object_detector', **kwargs)
 
         # Reads parameters from config yaml
         read_only = ParameterDescriptor(read_only=True)

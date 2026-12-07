@@ -33,6 +33,7 @@ docstring-quotes = "double"
 force-sort-within-sections = true
 case-sensitive = false
 order-by-type = false
+detect-same-package = false
 
 [lint.per-file-ignores]
 # The linter tests `ros2 pkg create` generates in every package's test/ have

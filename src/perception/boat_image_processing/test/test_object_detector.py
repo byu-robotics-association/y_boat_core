@@ -1,9 +1,9 @@
+from inspect import Parameter
 import time
 from typing import Callable, Iterator
 
 from boat_image_processing.object_detector import ObjectDetector
 import pytest
-import rclpy
 from rclpy.executors import SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -17,17 +17,11 @@ Harness = tuple[SingleThreadedExecutor, Node]
 
 
 @pytest.fixture
-def harness() -> Iterator[Harness]:
-    """
-    Run an ObjectDetector alongside a helper node that talks to it.
-
-    The helper node is what the tests will interface with - adding
-    subscribers and listeners.
-    """
-    rclpy.init()
+def harness(ros_context: None, fake_model: list[Parameter]) -> Iterator[Harness]:
+    """..."""
     executor = SingleThreadedExecutor()
 
-    detector = ObjectDetector()
+    detector = ObjectDetector(parameter_overrides=fake_model)
     executor.add_node(detector)
 
     helper_node = Node('object_detector_test_helper')
@@ -36,11 +30,9 @@ def harness() -> Iterator[Harness]:
     try:
         yield executor, helper_node
     finally:
-        # Runs after each test finishes
         executor.shutdown()
         detector.destroy_node()
         helper_node.destroy_node()
-        rclpy.shutdown()
 
 
 def spin_until(
@@ -59,18 +51,30 @@ def spin_until(
 
 def test_detector_subscribes_to_images(harness: Harness) -> None:
     executor, helper_node = harness
-    image_pub = helper_node.create_publisher(Image, 'camera/image_rect', qos_profile_sensor_data)
+    image_pub = helper_node.create_publisher(
+        Image, 'camera/image_rect', qos_profile_sensor_data
+    )
 
     # Run the nodes and make sure there's at least one subscriber
-    assert spin_until(executor, lambda: image_pub.get_subscription_count() > 0), \
+    assert spin_until(executor, lambda: image_pub.get_subscription_count() > 0), (
         'ObjectDetector never subscribed to camera/image_rect'
+    )
 
 
 def test_detector_advertises_detections(harness: Harness) -> None:
     executor, helper_node = harness
     received: list[Detection2DArray] = []
-    helper_node.create_subscription(Detection2DArray, 'camera/detections', received.append, 10)
+    helper_node.create_subscription(
+        Detection2DArray, 'camera/detections', received.append, 10
+    )
 
     # Runs the node and makes sure there's at least one publisher
-    assert spin_until(executor, lambda: helper_node.count_publishers('camera/detections') > 0), \
-        'ObjectDetector never published camera/detections'
+    assert spin_until(
+        executor, lambda: helper_node.count_publishers('camera/detections') > 0
+    ), 'ObjectDetector never published camera/detections'
+
+
+def test_missing_tag_rejected(ros_context: None, fake_model: list[Parameter]) -> None:
+    overrides = [p for p in fake_model if p.name != 'model_tag']
+    with pytest.raises(ValueError):
+        ObjectDetector(parameter_overrides=overrides)
