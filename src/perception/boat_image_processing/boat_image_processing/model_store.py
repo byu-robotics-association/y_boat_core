@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
-from typing import Any
+from typing import TypedDict
 
 import requests
 
@@ -24,6 +24,54 @@ MODEL_RELEASE_PATH = (
 )
 
 MODELS_CONTAINER_PATH = Path('/workspace/models')
+
+
+class ManifestFile(TypedDict):
+    filename: str
+    sha256: str
+
+
+class Manifest(TypedDict):
+    name: str
+    version: str
+    classes: list[str]
+    imgsz: list[int]
+    files: list[ManifestFile]
+
+
+class ModelNotCachedError(Exception):
+    pass
+
+
+def load_manifest(release_dir: Path) -> Manifest:
+    manifest_path = release_dir / 'manifest.json'
+    if not manifest_path.is_file():
+        raise ModelNotCachedError(
+            f'No manifest at {manifest_path}; run: '
+            f'ros2 run boat_image_processing fetch_model {release_dir.name}'
+        )
+    with manifest_path.open(encoding='utf-8') as file:
+        manifest: Manifest = json.load(file)
+    return manifest
+
+
+def find_model_file(release_dir: Path, manifest: Manifest, model_format: str) -> Path:
+    matches = [
+        f['filename']
+        for f in manifest['files']
+        if Path(f['filename']).suffix == f'.{model_format}'
+    ]
+    if len(matches) != 1:
+        raise ModelNotCachedError(
+            f'Expected one .{model_format} file in {release_dir.name}, found {matches}'
+        )
+    model_path = release_dir / matches[0]
+    if not model_path.is_file():
+        raise ModelNotCachedError(
+            f'{model_path} is missing; run: '
+            f'ros2 run boat_image_processing fetch_model {release_dir.name}'
+        )
+    return model_path
 
 
 def fetch(url: str, stream: bool = False) -> requests.Response:
@@ -97,7 +145,7 @@ def download(model_tag: str, filename: str | None = None) -> None:
 
     with fetch(release_url + 'manifest.json') as response:
         manifest_bytes = response.content
-    manifest = json.loads(manifest_bytes)
+    manifest: Manifest = json.loads(manifest_bytes)
 
     files = manifest['files']
     if filename is not None:
@@ -128,18 +176,6 @@ def download(model_tag: str, filename: str | None = None) -> None:
 
 def get_model_cache_path() -> Path:
     return Path(os.environ.get('MODELS_CACHE', MODELS_CONTAINER_PATH))
-
-
-def get_model_manifest(model_tag: str) -> Any:
-    with open(
-        get_model_cache_path() / model_tag / 'manifest.json', 'r', encoding='utf-8'
-    ) as file:
-        return json.load(file)
-
-
-def get_model_path(model_tag: str, file_format: str) -> Path:
-    model_name = get_model_manifest(model_tag)['name']
-    return get_model_cache_path() / model_tag / f'{model_name}.{file_format}'
 
 
 def main(argv: list[str] | None = None) -> None:
