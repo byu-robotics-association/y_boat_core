@@ -1,5 +1,5 @@
 object_detector:
   ros__parameters:
     model_tag: dummy-v1.0.0
-    model_format: onnx
+    model_format: pt
     model_confidence_threshold: 0.4

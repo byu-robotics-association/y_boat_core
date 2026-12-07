@@ -20,7 +20,7 @@ from boat_image_processing.model_store import (
     ModelNotCachedError,
 )
 
-SUPPORTED_FORMATS = ('onnx', 'pt')
+SUPPORTED_FORMATS = ['pt']
 
 
 def results_to_detections(
