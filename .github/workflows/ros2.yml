@@ -11,8 +11,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+    changes:
+        name: 'ROS2: detect changes'
+        runs-on: ubuntu-latest
+        outputs:
+            ros: ${{ steps.filter.outputs.ros }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - id: filter
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+                if grep -qE '^(src/|\.ruff\.toml$|\.github/workflows/ros2\.yml$)' <<< "$changed"; then
+                  echo "ros=true" >> "$GITHUB_OUTPUT"
+                else
+                  echo "ros=false" >> "$GITHUB_OUTPUT"
+                fi
     test:
         name: Lint & Test ROS2
+        needs: changes
+        if: needs.changes.outputs.ros == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
