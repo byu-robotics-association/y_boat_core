@@ -2,17 +2,37 @@ name: Docker CI
 
 on:
     pull_request:
-        paths:
-            - '.docker/**'
-            - 'docker-compose.yml'
 
 concurrency:
   group: docker-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
+    changes:
+        name: 'Docker: detect changes'
+        runs-on: ubuntu-latest
+        outputs:
+            docker: ${{ steps.filter.outputs.docker }}
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+            - id: filter
+              env:
+                  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+                  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+              run: |
+                changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+                if grep -qE '^(\.docker/|docker-compose\.yml$|\.github/workflows/docker\.yml$)' <<< "$changed"; then
+                  echo "docker=true" >> "$GITHUB_OUTPUT"
+                else
+                  echo "docker=false" >> "$GITHUB_OUTPUT"
+                fi
+
     build-docker:
         name: Test Docker + Build
+        needs: changes
+        if: needs.changes.outputs.docker == 'true'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
